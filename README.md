@@ -4,6 +4,8 @@ A portrait made only of words — "I love you" in 12 languages. Each word takes 
 brightness of the photo under it, so the picture appears in black & white. Move
 your pointer over the portrait and the words under it bloom into colour and float.
 
+Made by @codewithsayak.
+
 ## Run it
 
 Open `index.html` in a browser, or serve the folder:
