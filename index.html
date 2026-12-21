@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Love letter portrait - codewithsayak</title>
+<title>Love letter portrait</title>
 <style>
 html, body { margin: 0; height: 100%; background: #050307; color: #f6e6ee; font-family: system-ui, sans-serif; }
 #stage { display: block; margin: 0 auto; cursor: crosshair; touch-action: none; user-select: none; -webkit-touch-callout: none; }
@@ -13,7 +13,6 @@ button, label.btn, .ctl { background: #24121d; color: #ffd6ea; border: 1px solid
 .ctl input[type="range"] { width: 90px; accent-color: #ff7fb0; }
 .ctl input[type="checkbox"] { accent-color: #ff7fb0; }
 #hint { position: fixed; left: 0; right: 0; top: 45%; text-align: center; opacity: .7; pointer-events: none; transition: opacity .6s; }
-#credit { position: fixed; right: 12px; bottom: 10px; font-size: 12px; opacity: .55; }
 </style>
 </head>
 <body>
@@ -27,12 +26,11 @@ button, label.btn, .ctl { background: #24121d; color: #ffd6ea; border: 1px solid
 </div>
 <div id="hint">Move your mouse (or finger) over the portrait — or choose your own photo</div>
 <canvas id="stage"></canvas>
-<div id="credit">made by @arpita_techai</div>
 <script>
 // A portrait written only with "I love you" in 12 languages.
 // Each word takes the brightness of the photo under it (black & white).
 // Move the mouse: the words under it take the photo's colour and float.
-// by @arpita_techai — a simple starter version, change anything you like.
+// a simple starter version, change anything you like.
 const WORDS = ['I love you', 'मैं तुमसे प्यार करती हूँ', 'আমি তোমাকে ভালোবাসি', 'Je t\'aime', 'Te amo', 'Ti amo',
 'Ich liebe dich', '사랑해', '愛してる', 'Seni seviyorum', 'Eu te amo', 'Я тебя люблю'];
 let FONT_PX = 9;   // text size: smaller = more detail (and slower)
