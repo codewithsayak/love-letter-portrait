@@ -6,19 +6,26 @@
 <title>Love letter portrait - codewithsayak</title>
 <style>
 html, body { margin: 0; height: 100%; background: #050307; color: #f6e6ee; font-family: system-ui, sans-serif; }
-#stage { display: block; margin: 0 auto; cursor: crosshair; }
-#ui { position: fixed; left: 12px; top: 12px; display: flex; gap: 8px; align-items: center; z-index: 2; }
-button, label.btn { background: #24121d; color: #ffd6ea; border: 1px solid #6b3657; border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
-#hint { position: fixed; left: 0; right: 0; top: 45%; text-align: center; opacity: .7; pointer-events: none; }
+#stage { display: block; margin: 0 auto; cursor: crosshair; touch-action: none; user-select: none; -webkit-touch-callout: none; }
+#ui { position: fixed; left: 12px; top: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; z-index: 2; max-width: calc(100vw - 24px); }
+button, label.btn, .ctl { background: #24121d; color: #ffd6ea; border: 1px solid #6b3657; border-radius: 8px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
+.ctl { display: inline-flex; gap: 6px; align-items: center; cursor: default; }
+.ctl input[type="range"] { width: 90px; accent-color: #ff7fb0; }
+.ctl input[type="checkbox"] { accent-color: #ff7fb0; }
+#hint { position: fixed; left: 0; right: 0; top: 45%; text-align: center; opacity: .7; pointer-events: none; transition: opacity .6s; }
 #credit { position: fixed; right: 12px; bottom: 10px; font-size: 12px; opacity: .55; }
 </style>
 </head>
 <body>
 <div id="ui">
 <label class="btn">📷 Choose a photo<input id="file" type="file" accept="image/*" hidden></label>
+<button id="shuffle" title="Re-randomise the words">🔀 Shuffle</button>
+<label class="ctl" title="Text size — smaller means more detail">Aa <input id="size" type="range" min="6" max="16" step="1" value="9" aria-label="Text size"></label>
+<label class="ctl" title="Colour brush size">🖌 <input id="brush" type="range" min="30" max="180" step="5" value="70" aria-label="Brush size"></label>
+<label class="ctl" title="Always show colour (off = black &amp; white, colour under your pointer)"><input id="colour" type="checkbox"> Colour</label>
 <button id="save">Save PNG</button>
 </div>
-<div id="hint">Choose a photo (a face, close up, on a plain background works best)</div>
+<div id="hint">Move your mouse (or finger) over the portrait — or choose your own photo</div>
 <canvas id="stage"></canvas>
 <div id="credit">made by @arpita_techai</div>
 <script>
@@ -26,20 +33,33 @@ button, label.btn { background: #24121d; color: #ffd6ea; border: 1px solid #6b36
 // Each word takes the brightness of the photo under it (black & white).
 // Move the mouse: the words under it take the photo's colour and float.
 // by @arpita_techai — a simple starter version, change anything you like.
-const WORDS = ['I love you', 'मैं तुमतुसे प्या र करती हूँ', 'আমি তো মা কে ভা লো বা সি ', 'Je t\'aime', 'Te amo', 'Ti amo',
+const WORDS = ['I love you', 'मैं तुमसे प्यार करती हूँ', 'আমি তোমাকে ভালোবাসি', 'Je t\'aime', 'Te amo', 'Ti amo',
 'Ich liebe dich', '사랑해', '愛してる', 'Seni seviyorum', 'Eu te amo', 'Я тебя люблю'];
-const FONT_PX = 9; // text size: smaller = more detail (and slower)
-const LINE = 11; // distance between rows
-const HOVER = 70; // radius of the colour brush, in pixels
+let FONT_PX = 9;   // text size: smaller = more detail (and slower)
+let HOVER = 70;    // radius of the colour brush, in pixels
+let alwaysColour = false;
 const cv = document.getElementById('stage'), ctx = cv.getContext('2d');
 const src = document.createElement('canvas'), sx = src.getContext('2d', { willReadFrequently: true });
-let words = [], pixels = null, W = 0, H = 0, mouse = { x: -999, y: -999 };
-function layout(img) {
-// fit the photo to the window height
-H = Math.min(window.innerHeight, 900); W = Math.round(H * img.width / img.height);
-cv.width = W; cv.height = H; src.width = W; src.height = H;
-sx.drawImage(img, 0, 0, W, H); pixels = sx.getImageData(0, 0, W, H).data;
-ctx.font = `600 ${FONT_PX}px serif`; ctx.textBaseline = 'middle';
+let words = [], pixels = null, W = 0, H = 0, lastSource = null, usingDemo = true;
+let mouse = { x: -999, y: -999 };
+const DPR = Math.min(window.devicePixelRatio || 1, 2); // crisp text on retina screens
+function font() { return `600 ${FONT_PX}px Georgia, 'Times New Roman', serif`; }
+function fit(img) {
+// fit the photo inside the window (never wider than the screen)
+const maxW = window.innerWidth, maxH = Math.min(window.innerHeight, 900);
+const s = Math.min(maxW / img.width, maxH / img.height);
+W = Math.max(1, Math.round(img.width * s)); H = Math.max(1, Math.round(img.height * s));
+}
+function layout(source) {
+lastSource = source;
+fit(source);
+cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+cv.style.width = W + 'px'; cv.style.height = H + 'px';
+ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+src.width = W; src.height = H;
+sx.drawImage(source, 0, 0, W, H); pixels = sx.getImageData(0, 0, W, H).data;
+ctx.font = font(); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+const LINE = FONT_PX + 2; // distance between rows
 // fill the canvas with rows of words
 words = [];
 for (let y = LINE / 2; y < H; y += LINE) {
@@ -54,31 +74,96 @@ words.push({ text, x, y, w, r, g, b, lum: (0.299 * r + 0.587 * g + 0.114 * b) / 
 x += w + 4;
 }
 }
-document.getElementById('hint').style.display = 'none';
+}
+// A demo heart so the page is alive before you choose a photo.
+function demoSource() {
+const c = document.createElement('canvas');
+c.width = window.innerWidth; c.height = Math.min(window.innerHeight, 900);
+const g = c.getContext('2d');
+g.fillStyle = '#0b0512'; g.fillRect(0, 0, c.width, c.height);
+const cx = c.width / 2, cy = c.height / 2, s = Math.min(c.width, c.height) * 0.36;
+const grad = g.createRadialGradient(cx - s * 0.35, cy - s * 0.45, s * 0.1, cx, cy, s * 1.25);
+grad.addColorStop(0, '#fff0f6'); grad.addColorStop(0.4, '#ff8fb8'); grad.addColorStop(1, '#b3124f');
+g.fillStyle = grad;
+g.beginPath();
+for (let t = 0; t <= Math.PI * 2 + 0.01; t += 0.05) {
+const hx = 16 * Math.pow(Math.sin(t), 3);
+const hy = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+const px = cx + hx * s / 17, py = cy - hy * s / 17;
+if (t === 0) g.moveTo(px, py); else g.lineTo(px, py);
+}
+g.closePath(); g.fill();
+return c;
+}
+function wordColour(wd) {
+const dx = wd.x + wd.w / 2 - mouse.x, dy = wd.y - mouse.y;
+const near = alwaysColour ? 1 : Math.exp(-(dx * dx + dy * dy) / (HOVER * HOVER)); // 1 under the mouse, 0 far away
+const grey = Math.round(255 * Math.pow(wd.lum, 1.2));
+const r = Math.round(grey + (wd.r - grey) * near), g = Math.round(grey + (wd.g - grey) * near), b = Math.round(grey + (wd.b - grey) * near);
+return { css: `rgb(${r},${g},${b})`, near };
 }
 function draw(t) {
 ctx.fillStyle = '#050307'; ctx.fillRect(0, 0, W, H);
-ctx.font = `600 ${FONT_PX}px serif`;
+ctx.font = font();
 for (const wd of words) {
-const dx = wd.x + wd.w / 2 - mouse.x, dy = wd.y - mouse.y;
-const near = Math.exp(-(dx * dx + dy * dy) / (HOVER * HOVER)); // 1 under the mouse, 0 far away
-const grey = Math.round(255 * Math.pow(wd.lum, 1.2));
-const r = Math.round(grey + (wd.r - grey) * near), g = Math.round(grey + (wd.g - grey) * near), b = Math.round(grey + (wd.b - grey) * near);
+const { css, near } = wordColour(wd);
 const lift = near * 6 * Math.sin(t / 400 + wd.seed); // the floating
-ctx.fillStyle = `rgb(${r},${g},${b})`;
+ctx.fillStyle = css;
 ctx.fillText(wd.text, wd.x, wd.y - lift);
 }
 requestAnimationFrame(draw);
 }
+function savePNG() {
+if (!words.length) return;
+const scale = 2; // download a 2x copy, sharper than the screen
+const out = document.createElement('canvas');
+out.width = W * scale; out.height = H * scale;
+const o = out.getContext('2d');
+o.fillStyle = '#050307'; o.fillRect(0, 0, out.width, out.height);
+o.scale(scale, scale);
+o.font = font(); o.textBaseline = 'middle'; o.textAlign = 'left';
+for (const wd of words) {
+o.fillStyle = wordColour(wd).css;
+o.fillText(wd.text, wd.x, wd.y);
+}
+const a = document.createElement('a');
+a.download = 'love-letter-portrait.png';
+a.href = out.toDataURL('image/png');
+a.click();
+}
+let hintHidden = false;
+function hideHint() {
+if (hintHidden) return; hintHidden = true;
+const h = document.getElementById('hint');
+h.style.opacity = '0';
+setTimeout(() => { h.style.display = 'none'; }, 700);
+}
+setTimeout(hideHint, 9000);
 document.getElementById('file').onchange = (e) => {
 const f = e.target.files[0]; if (!f) return;
-const img = new Image(); img.onload = () => layout(img); img.src = URL.createObjectURL(f);
+const img = new Image(); img.onload = () => { usingDemo = false; layout(img); }; img.src = URL.createObjectURL(f);
 };
-cv.addEventListener('mousemove', (e) => { const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.
-top; });
-cv.addEventListener('mouseleave', () => { mouse.x = mouse.y = -999; });
-document.getElementById('save').onclick = () => { const a = document.createElement('a'); a.download = 'love-letter-portrait.png'; a.hr
-ef = cv.toDataURL(); a.click(); };
+function pointerPos(e) {
+const r = cv.getBoundingClientRect();
+mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top;
+hideHint();
+}
+cv.addEventListener('pointermove', pointerPos);
+cv.addEventListener('pointerdown', pointerPos);
+cv.addEventListener('pointerleave', () => { mouse.x = mouse.y = -999; });
+cv.addEventListener('pointercancel', () => { mouse.x = mouse.y = -999; });
+document.getElementById('save').onclick = savePNG;
+document.getElementById('shuffle').onclick = () => layout(usingDemo ? demoSource() : lastSource);
+document.getElementById('size').oninput = (e) => { FONT_PX = +e.target.value; layout(usingDemo ? demoSource() : lastSource); };
+document.getElementById('brush').oninput = (e) => { HOVER = +e.target.value; };
+document.getElementById('colour').onchange = (e) => { alwaysColour = e.target.checked; };
+let resizeTimer;
+window.addEventListener('resize', () => {
+clearTimeout(resizeTimer);
+resizeTimer = setTimeout(() => layout(usingDemo ? demoSource() : lastSource), 150);
+});
+// start with the demo heart
+layout(demoSource());
 requestAnimationFrame(draw);
 </script>
 </body>
