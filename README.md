@@ -18,7 +18,8 @@ python3 -m http.server 8000
 ## Features
 
 - 📷 **Choose a photo** — it is redrawn as words, entirely in your browser (nothing is uploaded).
-- 🖌 **Colour brush** — move your mouse or finger; words under the pointer turn colour and float.
+- 🖌 **Colour brush** — move your mouse or drag a finger; words under the pointer turn colour and float.
+- 📱 **Responsive layout** — controls and portrait resize to fit phones, tablets, and desktop screens, including safe areas and orientation changes.
 - 🔀 **Shuffle** — re-randomise the words.
 - **Aa Text size** — smaller means more detail.
 - **Colour mode** — always show colour instead of black & white.
